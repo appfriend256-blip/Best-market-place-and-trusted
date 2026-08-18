@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Profit Market - Professional Trading Platform</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lightweight-charts@4.1.1/dist/lightweight-charts.standalone.production.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brandDark: '#0B132B',
+                        brandBlue: '#1C2541',
+                        brandGold: '#FFD700',
+                        brandAccent: '#3A506B'
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-brandDark text-white font-sans antialiased overflow-x-hidden selection:bg-brandGold selection:text-black">
+
+    <!-- Auth Modal (Registration / Login) -->
+    <div id="authModal" class="fixed inset-0 bg-black/90 hidden justify-center items-center p-3 z-50">
+        <div class="bg-brandBlue p-5 rounded-2xl border border-yellow-500/30 w-full max-w-sm shadow-2xl">
+            <div class="text-center mb-4">
+                <div id="authLogoDisplay" class="w-12 h-12 mx-auto bg-yellow-500 rounded-xl flex items-center justify-center text-brandDark font-extrabold text-xl mb-2 shadow-md">PM</div>
+                <h2 class="text-base font-bold text-yellow-400">Welcome to Profit Market</h2>
+                <p class="text-[11px] text-slate-400">Register or login instantly to start trading</p>
+            </div>
+            <div class="space-y-3">
+                <input type="text" id="authName" placeholder="Full Name" class="w-full bg-brandDark border border-slate-700 rounded-xl p-2.5 text-xs text-white focus:outline-none focus:border-yellow-500">
+                <input type="tel" id="authPhone" placeholder="Phone Number" class="w-full bg-brandDark border border-slate-700 rounded-xl p-2.5 text-xs text-white focus:outline-none focus:border-yellow-500">
+                <input type="email" id="authEmail" placeholder="Gmail Address" class="w-full bg-brandDark border border-slate-700 rounded-xl p-2.5 text-xs text-white focus:outline-none focus:border-yellow-500">
+                <button onclick="handleAuth()" class="w-full bg-yellow-500 hover:bg-yellow-400 text-brandDark font-bold py-2.5 rounded-xl text-xs transition shadow-lg mt-2">Start Trading Now</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Header Section -->
+    <header class="bg-brandBlue border-b border-yellow-500/30 sticky top-0 z-40 px-3 py-2.5 flex justify-between items-center shadow-lg">
+        <div class="flex items-center space-x-2 cursor-pointer" onclick="handleLogoClick()">
+            <div id="companyLogo" class="w-9 h-9 bg-gradient-to-r from-yellow-400 to-yellow-600 text-brandDark font-extrabold rounded-xl flex items-center justify-center text-sm shadow-md overflow-hidden">PM</div>
+            <div>
+                <h1 class="text-xs font-bold tracking-wide text-yellow-400 leading-tight">Profit Market</h1>
+                <span class="text-[9px] text-slate-400 block">Pro Trading</span>
+            </div>
+        </div>
+
+        <div class="flex items-center space-x-2">
+            <button onclick="installPWA()" id="installBtn" class="hidden bg-yellow-500 text-brandDark px-2.5 py-1 rounded-lg text-[10px] font-bold hover:bg-yellow-400 transition shadow">
+                <i class="fa-solid fa-download mr-1"></i> App
+            </button>
+            <div class="bg-brandDark px-2.5 py-1 rounded-lg border border-slate-700 text-right">
+                <span class="text-[9px] text-slate-400 block" id="walletLabel">Real Balance:</span>
+                <span class="text-xs font-bold text-yellow-400" id="userBalance">₹0.00</span>
+            </div>
+            <button onclick="openModal('depositModal')" class="bg-yellow-500 hover:bg-yellow-400 text-brandDark px-3 py-1.5 rounded-lg font-bold text-[11px] shadow transition">Deposit</button>
+            <button onclick="openModal('withdrawModal')" class="bg-slate-700 hover:bg-slate-600 text-slate-200 px-2.5 py-1.5 rounded-lg font-semibold text-[11px] transition">Withdraw</button>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-4xl mx-auto p-2.5 space-y-3 pb-16">
+        
+        <!-- Mode Switcher -->
+        <div class="bg-brandBlue p-2 rounded-xl border border-slate-700 flex justify-between items-center shadow-md">
+            <div class="flex items-center space-x-2">
+                <span class="text-xs text-slate-300 font-semibold">Mode:</span>
+                <span id="modeBadge" class="bg-emerald-500/20 text-emerald-400 text-[10px] px-2 py-0.5 rounded font-mono border border-emerald-500/30">DEMO MODE</span>
+            </div>
+            <button onclick="toggleTradingMode()" id="modeSwitchBtn" class="bg-slate-700 hover:bg-slate-600 text-yellow-400 px-3 py-1 rounded-lg text-xs font-bold transition border border-yellow-500/30">Switch to Real</button>
+        </div>
+
+        <!-- Live Chart -->
+        <div class="bg-brandBlue p-3 rounded-xl border border-slate-700 shadow-lg">
+            <div class="flex justify-between items-center mb-2">
+                <div class="flex items-center space-x-1.5">
+                    <span class="w-2 h-2 bg-emerald-500 rounded-full animate-ping"></span>
+                    <h3 class="font-bold text-[11px] text-slate-200">EUR/INR Real-Time Chart</h3>
+                </div>
+                <span class="text-[9px] bg-yellow-500/10 text-yellow-400 px-2 py-0.5 rounded font-mono border border-yellow-500/20">LIVE</span>
+            </div>
+            <div id="chartContainer" class="w-full h-[240px] rounded-lg overflow-hidden"></div>
+        </div>
+
+        <!-- Trade Control Panel -->
+        <div class="bg-brandBlue p-3 rounded-xl border border-slate-700 shadow-lg space-y-2.5">
+            <div class="grid grid-cols-2 gap-2">
+                <div>
+                    <label class="block text-[10px] text-slate-400 mb-1">Amount (₹)</label>
+                    <input type="number" id="tradeAmount" value="100" min="1" class="w-full bg-brandDark border border-slate-700 rounded-lg p-2 text-white text-xs focus:outline-none focus:border-yellow-500">
+                </div>
+                <div>
+                    <label class="block text-[10px] text-slate-400 mb-1">Duration</label>
+                    <select id="tradeDuration" class="w-full bg-brandDark border border-slate-700 rounded-lg p-2 text-white text-xs focus:outline-none focus:border-yellow-500">
+                        <option value="15">15 Sec</option>
+                        <option value="30">30 Sec</option>
+                        <option value="60" selected>1 Min</option>
+                        <option value="300">5 Min</option>
+                        <option value="3600">1 Hour</option>
+                        <option value="86400">1 Day</option>
+                    </select>
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2 pt-1">
+                <button onclick="executeTrade('BUY')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 rounded-lg transition shadow-md text-xs flex items-center justify-center space-x-1">
+                    <i class="fa-solid fa-arrow-trend-up"></i>
+                    <span>BUY (UP)</span>
+                </button>
+                <button onclick="executeTrade('SELL')" class="bg-rose-600 hover:bg-rose-500 text-white font-bold py-2.5 rounded-lg transition shadow-md text-xs flex items-center justify-center space-x-1">
+                    <i class="fa-solid fa-arrow-trend-down"></i>
+                    <span>SELL (DOWN)</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Trade History -->
+        <div class="bg-brandBlue p-3 rounded-xl border border-slate-700 shadow-lg h-[180px] flex flex-col">
+            <h3 class="font-bold text-[11px] text-yellow-400 mb-2 border-b border-slate-700 pb-1.5 flex justify-between items-center">
+                <span><i class="fa-solid fa-clock-rotate-left mr-1"></i> Trade History</span>
+            </h3>
+            <div id="tradeHistoryList" class="flex-1 overflow-y-auto space-y-1.5 pr-1 text-[11px]">
+                <p class="text-slate-500 text-center text-[10px] mt-10">No trades placed yet.</p>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Floating Live Chat Widget Button -->
+    <div class="fixed bottom-4 right-4 z-50">
+        <button onclick="toggleChatBox()" class="w-12 h-12 bg-yellow-500 hover:bg-yellow-400 text-brandDark rounded-full shadow-2xl flex items-center justify-center text-lg font-bold border-2 border-brandDark transition transform hover:scale-105">
+            <i class="fa-solid fa-headset"></i>
+        </button>
+    </div>
+
+    <!-- Live Chat Modal / Box -->
+    <div id="chatModal" class="fixed inset-0 bg-black/60 hidden justify-end items-end p-3 z-50">
+        <div class="bg-brandBlue p-3 rounded-2xl border border-yellow-500/40 w-full max-w-sm h-[320px] shadow-2xl flex flex-col relative animate-fade-in">
+            <div class="flex justify-between items-center border-b border-slate-700 pb-2 mb-2">
+                <span class="text-xs font-bold text-yellow-400"><i class="fa-solid fa-headset mr-1"></i> Live Support Chat</span>
+                <button onclick="toggleChatBox()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div id="chatMessages" class="flex-1 overflow-y-auto space-y-1.5 pr-1 text-[11px] mb-2 bg-brandDark p-2.5 rounded-xl border border-slate-800">
+                <div class="text-slate-400 text-center text-[10px]">Chat with admin directly.</div>
+            </div>
+            <div class="flex space-x-1.5">
+                <input type="text" id="chatInput" placeholder="Type your message..." class="flex-1 bg-brandDark border border-slate-700 rounded-lg px-2.5 py-1.5 text-[11px] text-white focus:outline-none focus:border-yellow-500">
+                <button onclick="sendChatMessage()" class="bg-yellow-500 text-brandDark font-bold px-3 py-1.5 rounded-lg text-[11px] hover:bg-yellow-400 transition"><i class="fa-solid fa-paper-plane"></i></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Deposit Modal -->
+    <div id="depositModal" class="fixed inset-0 bg-black/80 hidden justify-center items-center p-3 z-50">
+        <div class="bg-brandBlue p-4 rounded-xl border border-yellow-500/30 w-full max-w-sm shadow-2xl relative">
+            <button onclick="closeModal('depositModal')" class="absolute top-3 right-3 text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            <h3 class="text-xs font-bold mb-1.5 text-yellow-400"><i class="fa-solid fa-wallet mr-1"></i> Deposit Funds</h3>
+            <p class="text-[10px] text-slate-300 mb-3">Scan QR code, pay via UPI, and submit TrxID.</p>
+            
+            <div class="bg-brandDark p-3 rounded-lg text-center border border-slate-700 mb-3">
+                <span class="text-[9px] text-slate-400 block mb-1" id="displayUpiIdText">UPI ID: profitmarket@oksbi</span>
+                <div class="bg-white text-brandDark font-bold p-2 rounded inline-block text-[11px]">
+                    <i class="fa-solid fa-qrcode text-2xl text-brandDark"></i><br>Scan & Pay
+                </div>
+            </div>
+
+            <div class="space-y-2.5">
+                <input type="number" id="depositAmount" placeholder="Amount (₹)" class="w-full bg-brandDark border border-slate-700 rounded-lg p-2 text-white text-xs">
+                <input type="text" id="depositTrxId" placeholder="UPI TrxID / UTR" class="w-full bg-brandDark border border-slate-700 rounded-lg p-2 text-white text-xs">
+            </div>
+
+            <button onclick="submitDeposit()" class="w-full mt-4 bg-yellow-500 hover:bg-yellow-400 text-brandDark font-bold py-2 rounded-lg text-xs transition shadow">Submit Request</button>
+        </div>
+    </div>
+
+    <!-- Withdraw Modal -->
+    <div id="withdrawModal" class="fixed inset-0 bg-black/80 hidden justify-center items-center p-3 z-50">
+        <div class="bg-brandBlue p-4 rounded-xl border border-yellow-500/30 w-full max-w-sm shadow-2xl relative">
+            <button onclick="closeModal('withdrawModal')" class="absolute top-3 right-3 text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            <h3 class="text-xs font-bold mb-1.5 text-yellow-400"><i class="fa-solid fa-money-bill-transfer mr-1"></i> Withdraw Funds</h3>
+            <p class="text-[10px] text-slate-300 mb-3">Minimum withdrawal amount is ₹350.</p>
+            
+            <div class="space-y-2.5">
+                <input type="number" id="withdrawAmount" placeholder="Amount (Min ₹350)" class="w-full bg-brandDark border border-slate-700 rounded-lg p-2 text-white text-xs">
+                <input type="text" id="withdrawUpi" placeholder="Your UPI ID" class="w-full bg-brandDark border border-slate-700 rounded-lg p-2 text-white text-xs">
+            </div>
+
+            <button onclick="submitWithdraw()" class="w-full mt-4 bg-yellow-500 hover:bg-yellow-400 text-brandDark font-bold py-2 rounded-lg text-xs transition shadow">Request Withdrawal</button>
+        </div>
+    </div>
+
+    <!-- Admin Master Panel Modal -->
+    <div id="adminModal" class="fixed inset-0 bg-black/90 hidden flex-col p-3 z-50 overflow-y-auto">
+        <div class="max-w-4xl mx-auto w-full bg-brandBlue p-4 rounded-xl border border-yellow-500/50 shadow-2xl my-auto">
+            <div class="flex justify-between items-center border-b border-slate-700 pb-2.5 mb-3">
+                <span class="bg-yellow-500 text-brandDark px-2 py-1 rounded font-bold text-[10px]"><i class="fa-solid fa-shield-halved"></i> ADMIN MASTER PANEL</span>
+                <button onclick="closeModal('adminModal')" class="bg-slate-700 px-2.5 py-1 rounded text-[10px] font-bold"><i class="fa-solid fa-xmark"></i> Close</button>
+            </div>
+
+            <!-- Admin Settings & UPI Setup -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-3">
+                <div class="bg-brandDark p-3 rounded-lg border border-slate-700">
+                    <h4 class="text-[11px] font-bold text-yellow-400 mb-2">Automated Win/Loss System (90% Loss Mode)</h4>
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-[10px] text-slate-300">Auto Mode (90% Loss):</span>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="autoSystemToggle" class="sr-only peer" onchange="toggleAutoSystem(this)">
+                            <div class="w-8 h-4 bg-slate-700 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-yellow-500"></div>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="bg-brandDark p-3 rounded-lg border border-slate-700">
+                    <h4 class="text-[11px] font-bold text-yellow-400 mb-2">Set Official UPI ID</h4>
+                    <div class="flex space-x-1.5">
+                        <input type="text" id="adminUpiInput" placeholder="e.g. merchant@paytm" class="flex-1 bg-brandBlue border border-slate-700 rounded p-1.5 text-[10px] text-white">
+                        <button onclick="saveAdminUpi()" class="bg-yellow-500 text-brandDark font-bold px-2.5 py-1 rounded text-[10px]">Save</button>
+                    </div>
+                </div>
+
+                <div class="bg-brandDark p-3 rounded-lg border border-slate-700">
+                    <h4 class="text-[11px] font-bold text-yellow-400 mb-2">Company Logo Upload</h4>
+                    <div class="flex space-x-1.5">
+                        <input type="file" id="logoFileInput" accept="image/*" class="flex-1 text-[9px] text-slate-400 file:mr-1 file:py-1 file:px-2 file:rounded file:border-0 file:text-[9px] file:font-semibold file:bg-yellow-500 file:text-black">
+                        <button onclick="uploadCompanyLogo()" class="bg-yellow-500 text-brandDark font-bold px-2 py-1 rounded text-[10px]">Save</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Customer & Live Betting List with Manual Win/Loss -->
+            <div class="space-y-3">
+                <h4 class="text-[11px] font-bold text-yellow-400"><i class="fa-solid fa-users mr-1"></i> Customers & Live Betting Management</h4>
+                <div class="bg-brandDark rounded-lg border border-slate-700 overflow-x-auto">
+                    <table class="w-full text-left text-[11px]">
+                        <thead class="bg-slate-800 text-slate-300 border-b border-slate-700">
+                            <tr>
+                                <th class="p-2">Name / Phone</th>
+                                <th class="p-2">Balance</th>
+                                <th class="p-2">Live Bet Profit/Loss Control</th>
+                                <th class="p-2">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="adminUserList" class="divide-y divide-slate-800">
+                            <tr><td colspan="4" class="p-3 text-center text-slate-500 text-[10px]">No users found.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Deposits & Withdrawals -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div class="bg-brandDark p-3 rounded-lg border border-slate-700">
+                        <h5 class="text-[11px] font-bold text-yellow-400 mb-2">Pending Deposits</h5>
+                        <div id="adminDepositList" class="space-y-1.5 text-[10px] max-h-32 overflow-y-auto">
+                            <p class="text-slate-500 text-center">No pending deposits.</p>
+                        </div>
+                    </div>
+                    <div class="bg-brandDark p-3 rounded-lg border border-slate-700">
+                        <h5 class="text-[11px] font-bold text-yellow-400 mb-2">Pending Withdrawals</h5>
+                        <div id="adminWithdrawList" class="space-y-1.5 text-[10px] max-h-32 overflow-y-auto">
+                            <p class="text-slate-500 text-center">No pending withdrawals.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Firebase SDK & Logic Script -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getDatabase, ref, set, get, onValue, push, update, remove } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyDb6B5ApA4W-wwk9tuoyl2rBkxpUideN2s",
+            authDomain: "business-mart-ce95b.firebaseapp.com",
+            databaseURL: "https://business-mart-ce95b-default-rtdb.firebaseio.com",
+            projectId: "business-mart-ce95b",
+            storageBucket: "business-mart-ce95b.firebasestorage.app",
+            messagingSenderId: "170861890839",
+            appId: "1:170861890839:web:a4b5f76880e451f4533b52",
+            measurementId: "G-MPWRDJSKY0"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+
+        let currentMode = 'DEMO';
+        let demoBalance = 1000.00;
+        let realBalance = 0.00;
+        let currentUserPhone = localStorage.getItem('pm_user_phone') || '';
+
+        window.formatINR = (amount) => {
+            return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(amount);
+        };
+
+        window.addEventListener('DOMContentLoaded', () => {
+            // Load saved logo
+            get(ref(db, 'adminSettings/logoUrl')).then((snap) => {
+                if(snap.exists()) {
+                    let url = snap.val();
+                    document.getElementById('companyLogo').innerHTML = `<img src="${url}" class="w-full h-full object-cover">`;
+                    document.getElementById('authLogoDisplay').innerHTML = `<img src="${url}" class="w-full h-full object-cover rounded-xl">`;
+                }
+            });
+
+            // Load saved UPI ID
+            get(ref(db, 'adminSettings/upiId')).then((snap) => {
+                if(snap.exists()) {
+                    let upi = snap.val();
+                    document.getElementById('displayUpiIdText').innerText = `UPI ID: ${upi}`;
+                }
+            });
+
+            if(!currentUserPhone) {
+                document.getElementById('authModal').classList.remove('hidden');
+                document.getElementById('authModal').classList.add('flex');
+            } else {
+                loadUserData();
+            }
+        });
+
+        window.handleAuth = function() {
+            const name = document.getElementById('authName').value;
+            const phone = document.getElementById('authPhone').value;
+            const email = document.getElementById('authEmail').value;
+
+            if(!name || !phone || !email) {
+                alert('Please fill in all details!');
+                return;
+            }
+
+            currentUserPhone = phone.replace(/[^0-9]/g, '');
+            localStorage.setItem('pm_user_phone', currentUserPhone);
+            localStorage.setItem('pm_user_name', name);
+
+            const userRef = ref(db, 'users/' + currentUserPhone);
+            get(userRef).then((snap) => {
+                if(!snap.exists()) {
+                    set(userRef, { name, phone: currentUserPhone, email, realBalance: 0, demoBalance: 1000, joined: Date.now() });
+                }
+                document.getElementById('authModal').classList.remove('flex');
+                document.getElementById('authModal').classList.add('hidden');
+                loadUserData();
+            });
+        }
+
+        function loadUserData() {
+            const userRef = ref(db, 'users/' + currentUserPhone);
+            onValue(userRef, (snap) => {
+                if(snap.exists()) {
+                    let data = snap.val();
+                    realBalance = data.realBalance || 0;
+                    demoBalance = data.demoBalance !== undefined ? data.demoBalance : 1000;
+                    updateBalanceDisplay();
+                }
+            });
+
+            // Load Chat Messages
+            onValue(ref(db, 'chats/' + currentUserPhone), (snapshot) => {
+                const chatBox = document.getElementById('chatMessages');
+                chatBox.innerHTML = '';
+                if(!snapshot.exists()) {
+                    chatBox.innerHTML = '<div class="text-slate-400 text-center text-[10px]">No messages yet. Chat with admin.</div>';
+                    return;
+                }
+                snapshot.forEach((child) => {
+                    let msg = child.val();
+                    let div = document.createElement('div');
+                    div.className = msg.sender === 'ADMIN' ? 'text-left text-yellow-400 font-bold' : 'text-right text-slate-200';
+                    div.innerHTML = `<span class="bg-brandDark px-2 py-0.5 rounded inline-block border border-slate-800 text-[10px]">${msg.message}</span>`;
+                    chatBox.appendChild(div);
+                });
+                chatBox.scrollTop = chatBox.scrollHeight;
+            });
+        }
+
+        window.updateBalanceDisplay = function() {
+            if(currentMode === 'DEMO') {
+                document.getElementById('userBalance').innerText = window.formatINR(demoBalance);
+                document.getElementById('walletLabel').innerText = 'Demo Balance:';
+            } else {
+                document.getElementById('userBalance').innerText = window.formatINR(realBalance);
+                document.getElementById('walletLabel').innerText = 'Real Balance:';
+            }
+        }
+
+        window.toggleTradingMode = function() {
+            if(currentMode === 'DEMO') {
+                currentMode = 'REAL';
+                document.getElementById('modeBadge').innerText = 'REAL MODE';
+                document.getElementById('modeBadge').className = 'bg-yellow-500/20 text-yellow-400 text-[10px] px-2 py-0.5 rounded font-mono border border-yellow-500/30';
+                document.getElementById('modeSwitchBtn').innerText = 'Switch to Demo';
+            } else {
+                currentMode = 'DEMO';
+                document.getElementById('modeBadge').innerText = 'DEMO MODE';
+                document.getElementById('modeBadge').className = 'bg-emerald-500/20 text-emerald-400 text-[10px] px-2 py-0.5 rounded font-mono border border-emerald-500/30';
+                document.getElementById('modeSwitchBtn').innerText = 'Switch to Real';
+            }
+            updateBalanceDisplay();
+        }
+
+        // Chart Setup
+        const chartContainer = document.getElementById('chartContainer');
+        const chart = LightweightCharts.createChart(chartContainer, {
+            layout: { background: { type: 'solid', color: '#1C2541' }, textColor: '#94a3b8' },
+            grid: { vertLines: { color: '#2A3B5E' }, horzLines: { color: '#2A3B5E' } },
+            timeScale: { timeVisible: true, secondsVisible: true },
+        });
+        const lineSeries = chart.addLineSeries({ color: '#FFD700', lineWidth: 2 });
+        
+        let initialData = [];
+        let currentTime = Math.floor(Date.now() / 1000) - 300;
+        let lastPrice = 83.5000;
+        for (let i = 0; i < 40; i++) {
+            lastPrice += (Math.random() - 0.48) * 0.05;
+            initialData.push({ time: currentTime, value: Number(lastPrice.toFixed(4)) });
+            currentTime += 5;
+        }
+        lineSeries.setData(initialData);
+
+        setInterval(() => {
+            lastPrice += (Math.random() - 0.48) * 0.05;
+            const now = Math.floor(Date.now() / 1000);
+            lineSeries.update({ time: now, value: Number(lastPrice.toFixed(4)) });
+        }, 1000);
+
+        // Trade Execution
+        window.executeTrade = function(type) {
+            const amount = parseFloat(document.getElementById('tradeAmount').value);
+            const duration = parseInt(document.getElementById('tradeDuration').value);
+
+            if(isNaN(amount) || amount <= 0) { alert('Enter valid amount!'); return; }
+
+            let activeBal = currentMode === 'DEMO' ? demoBalance : realBalance;
+            if(amount > activeBal) { alert('Insufficient balance in ' + currentMode + ' wallet!'); return; }
+
+            if(currentMode === 'DEMO') {
+                demoBalance -= amount;
+                set(ref(db, 'users/' + currentUserPhone + '/demoBalance'), demoBalance);
+            } else {
+                realBalance -= amount;
+                set(ref(db, 'users/' + currentUserPhone + '/realBalance'), realBalance);
+            }
+            updateBalanceDisplay();
+
+            const historyList = document.getElementById('tradeHistoryList');
+            if(historyList.innerHTML.includes('No trades placed')) historyList.innerHTML = '';
+
+            const tradeId = 'T-' + Math.floor(Math.random() * 89999 + 10000);
+            const tradeItem = document.createElement('div');
+            tradeItem.className = "bg-brandDark p-2 rounded-lg border border-slate-700 flex justify-between items-center text-[10px]";
+            tradeItem.innerHTML = `
+                <div>
+                    <span class="font-bold text-yellow-400">${type} (${window.formatINR(amount)}) [${currentMode}]</span>
+                    <span class="block text-[9px] text-slate-400">Entry: ${lastPrice.toFixed(4)}</span>
+                </div>
+                <div class="text-right">
+                    <span class="text-amber-400 font-semibold status">Running...</span>
+                </div>
+            `;
+            historyList.prepend(tradeItem);
+
+            // Save active trade in Firebase for Admin Live Betting tracking
+            push(ref(db, 'liveTrades/' + currentUserPhone), { tradeId, type, amount, status: 'RUNNING', time: Date.now() });
+
+            setTimeout(() => {
+                get(ref(db, 'adminSettings/autoMode')).then((snap) => {
+                    let isAutoOn = snap.exists() ? snap.val() : false;
+                    let isWin = false;
+
+                    if(currentMode === 'DEMO') {
+                        isWin = Math.random() >= 0.20; // 80% Win in Demo
+                    } else {
+                        if(isAutoOn) {
+                            isWin = Math.random() < 0.10; // 90% Loss / 10% Win in Real Auto Mode
+                        } else {
+                            isWin = Math.random() >= 0.80; // Company 80% profit logic
+                        }
+                    }
+
+                    const profitStatus = tradeItem.querySelector('.status');
+                    if(isWin) {
+                        const winReturn = amount + (amount * 0.8);
+                        if(currentMode === 'DEMO') {
+                            demoBalance += winReturn;
+                            set(ref(db, 'users/' + currentUserPhone + '/demoBalance'), demoBalance);
+                        } else {
+                            realBalance += winReturn;
+                            set(ref(db, 'users/' + currentUserPhone + '/realBalance'), realBalance);
+                        }
+                        profitStatus.className = "text-emerald-400 font-bold";
+                        profitStatus.innerText = `+${window.formatINR(amount * 0.8)} (WIN)`;
+                    } else {
+                        profitStatus.className = "text-rose-500 font-bold";
+                        profitStatus.innerText = `-${window.formatINR(amount)} (LOSS)`;
+                    }
+                    updateBalanceDisplay();
+                });
+            }, Math.min(duration * 1000, 10000));
+        }
+
+        // Deposit & Withdraw
+        window.submitDeposit = function() {
+            const amt = document.getElementById('depositAmount').value;
+            const trx = document.getElementById('depositTrxId').value;
+            if(!amt || !trx) { alert('Fill all details!'); return; }
+
+            push(ref(db, 'deposits'), { phone: currentUserPhone, amount: amt, trxId: trx, status: 'PENDING', time: Date.now() });
+            alert('Deposit request submitted. Admin will approve soon.');
+            closeModal('depositModal');
+        }
+
+        window.submitWithdraw = function() {
+            const amt = parseFloat(document.getElementById('withdrawAmount').value);
+            const upi = document.getElementById('withdrawUpi').value;
+            if(!amt || !upi) { alert('Fill all details!'); return; }
+            if(amt < 350) { alert('Minimum withdrawal amount is ₹350!'); return; }
+            if(amt > realBalance) { alert('Insufficient real balance!'); return; }
+
+            realBalance -= amt;
+            set(ref(db, 'users/' + currentUserPhone + '/realBalance'), realBalance);
+            updateBalanceDisplay();
+
+            push(ref(db, 'withdraws'), { phone: currentUserPhone, amount: amt, upiId: upi, status: 'PENDING', time: Date.now() });
+            alert('Withdrawal request sent successfully.');
+            closeModal('withdrawModal');
+        }
+
+        // Live Chat Box Toggle
+        window.toggleChatBox = function() {
+            const chatModal = document.getElementById('chatModal');
+            if(chatModal.classList.contains('hidden')) {
+                chatModal.classList.remove('hidden');
+                chatModal.classList.add('flex');
+            } else {
+                chatModal.classList.remove('flex');
+                chatModal.classList.add('hidden');
+            }
+        }
+
+        window.sendChatMessage = function() {
+            const msg = document.getElementById('chatInput').value;
+            if(!msg) return;
+            push(ref(db, 'chats/' + currentUserPhone), { sender: currentUserPhone, message: msg, time: Date.now() });
+            document.getElementById('chatInput').value = '';
+        }
+
+        // Admin Panel Trigger via 5 clicks on Logo
+        let logoClickCount = 0;
+        window.handleLogoClick = function() {
+            logoClickCount++;
+            if(logoClickCount >= 5) {
+                logoClickCount = 0;
+                const pass = prompt('Enter Admin Password:');
+                if(pass === '78764825500') {
+                    openModal('adminModal');
+                    loadAdminData();
+                } else if(pass !== null) {
+                    alert('Incorrect password!');
+                }
+            }
+        }
+
+        function loadAdminData() {
+            onValue(ref(db, 'users'), (snapshot) => {
+                const tbody = document.getElementById('adminUserList');
+                tbody.innerHTML = '';
+                if(!snapshot.exists()) { tbody.innerHTML = '<tr><td colspan="4" class="p-2 text-center text-[10px]">No users</td></tr>'; return; }
+                
+                snapshot.forEach((child) => {
+                    let u = child.val();
+                    let phone = child.key;
+                    let tr = document.createElement('tr');
+                    tr.className = "border-b border-slate-800";
+                    tr.innerHTML = `
+                        <td class="p-2">${u.name || 'User'} <br><span class="text-[9px] text-slate-400">${phone}</span></td>
+                        <td class="p-2 text-yellow-400">${window.formatINR(u.realBalance || 0)}</td>
+                        <td class="p-2 space-x-1">
+                            <button onclick="adminForceWin('${phone}')" class="bg-emerald-600 px-1.5 py-0.5 rounded text-[9px] font-bold">Make Win</button>
+                            <button onclick="adminForceLoss('${phone}')" class="bg-rose-600 px-1.5 py-0.5 rounded text-[9px] font-bold">Make Loss</button>
+                        </td>
+                        <td class="p-2">
+                            <button onclick="adminDeleteUser('${phone}')" class="bg-slate-700 px-1.5 py-0.5 rounded text-[9px]">Delete</button>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            });
+
+            onValue(ref(db, 'deposits'), (snapshot) => {
+                const dList = document.getElementById('adminDepositList');
+                dList.innerHTML = '';
+                if(!snapshot.exists()) { dList.innerHTML = '<p class="text-slate-500 text-center text-[10px]">No deposits</p>'; return; }
+                snapshot.forEach((child) => {
+                    let d = child.val();
+                    let dKey = child.key;
+                    if(d.status === 'PENDING') {
+                        let div = document.createElement('div');
+                        div.className = "bg-brandBlue p-2 rounded flex justify-between items-center text-[10px]";
+                        div.innerHTML = `<span><b>${d.phone}</b>: ${window.formatINR(d.amount)}</span> <button onclick="approveDeposit('${dKey}', '${d.phone}', ${d.amount})" class="bg-emerald-600 px-2 py-0.5 rounded font-bold">Approve</button>`;
+                        dList.appendChild(div);
+                    }
+                });
+            });
+
+            onValue(ref(db, 'withdraws'), (snapshot) => {
+                const wList = document.getElementById('adminWithdrawList');
+                wList.innerHTML = '';
+                if(!snapshot.exists()) { wList.innerHTML = '<p class="text-slate-500 text-center text-[10px]">No withdrawals</p>'; return; }
+                snapshot.forEach((child) => {
+                    let w = child.val();
+                    let wKey = child.key;
+                    if(w.status === 'PENDING') {
+                        let div = document.createElement('div');
+                        div.className = "bg-brandBlue p-2 rounded flex justify-between items-center text-[10px]";
+                        div.innerHTML = `<span><b>${w.phone}</b>: ${window.formatINR(w.amount)}</span> <div class="space-x-1"><button onclick="cancelWithdraw('${wKey}', '${w.phone}', ${w.amount})" class="bg-rose-600 px-1.5 py-0.5 rounded font-bold">Cancel</button><button onclick="approveWithdraw('${wKey}')" class="bg-emerald-600 px-1.5 py-0.5 rounded font-bold">Done</button></div>`;
+                        wList.appendChild(div);
+                    }
+                });
+            });
+        }
+
+        window.adminForceWin = function(phone) {
+            get(ref(db, 'users/' + phone + '/realBalance')).then((snap) => {
+                let cur = snap.exists() ? snap.val() : 0;
+                set(ref(db, 'users/' + phone + '/realBalance'), cur + 500);
+                alert('Forced WIN: Added ₹500 to user balance!');
+            });
+        }
+
+        window.adminForceLoss = function(phone) {
+            get(ref(db, 'users/' + phone + '/realBalance')).then((snap) => {
+                let cur = snap.exists() ? snap.val() : 0;
+                set(ref(db, 'users/' + phone + '/realBalance'), Math.max(0, cur - 200));
+                alert('Forced LOSS: Deducted ₹200 from user balance!');
+            });
+        }
+
+        window.approveDeposit = function(key, phone, amt) {
+            update(ref(db, 'deposits/' + key), { status: 'APPROVED' });
+            get(ref(db, 'users/' + phone + '/realBalance')).then((snap) => {
+                let cur = snap.exists() ? snap.val() : 0;
+                set(ref(db, 'users/' + phone + '/realBalance'), cur + Number(amt));
+            });
+            alert('Deposit approved successfully!');
+        }
+
+        window.cancelWithdraw = function(key, phone, amt) {
+            update(ref(db, 'withdraws/' + key), { status: 'CANCELLED' });
+            get(ref(db, 'users/' + phone + '/realBalance')).then((snap) => {
+                let cur = snap.exists() ? snap.val() : 0;
+                set(ref(db, 'users/' + phone + '/realBalance'), cur + Number(amt));
+            });
+            alert('Withdrawal cancelled and refunded to user balance!');
+        }
+
+        window.approveWithdraw = function(key) {
+            update(ref(db, 'withdraws/' + key), { status: 'SUCCESS' });
+            alert('Withdrawal marked as success!');
+        }
+
+        window.adminDeleteUser = function(phone) {
+            if(confirm('Delete this user?')) {
+                remove(ref(db, 'users/' + phone));
+            }
+        }
+
+        window.toggleAutoSystem = function(el) {
+            set(ref(db, 'adminSettings/autoMode'), el.checked);
+        }
+
+        window.saveAdminUpi = function() {
+            const upi = document.getElementById('adminUpiInput').value;
+            if(upi) {
+                set(ref(db, 'adminSettings/upiId'), upi);
+                document.getElementById('displayUpiIdText').innerText = `UPI ID: ${upi}`;
+                alert('Official UPI ID saved successfully!');
+            }
+        }
+
+        window.uploadCompanyLogo = function() {
+            const fileInput = document.getElementById('logoFileInput');
+            if(fileInput.files && fileInput.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    let url = e.target.result;
+                    set(ref(db, 'adminSettings/logoUrl'), url);
+                    document.getElementById('companyLogo').innerHTML = `<img src="${url}" class="w-full h-full object-cover">`;
+                    alert('Logo saved permanently!');
+                }
+                reader.readAsDataURL(fileInput.files[0]);
+            } else {
+                alert('Please select an image file first.');
+            }
+        }
+
+        window.openModal = function(id) { document.getElementById(id).classList.remove('hidden'); document.getElementById(id).classList.add('flex'); }
+        window.closeModal = function(id) { document.getElementById(id).classList.remove('flex'); document.getElementById(id).classList.add('hidden'); }
+
+        // PWA Install Prompt
+        let deferredPrompt;
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            document.getElementById('installBtn').classList.remove('hidden');
+        });
+
+        window.installPWA = function() {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                deferredPrompt.userChoice.then((choiceResult) => {
+                    if (choiceResult.outcome === 'accepted') {
+                        document.getElementById('installBtn').classList.add('hidden');
+                    }
+                    deferredPrompt = null;
+                });
+            }
+        }
+    </script>
+</body>
+</html>
